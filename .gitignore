@@ -1,0 +1,9 @@
+node_modules
+dist
+.DS_Store
+*.log
+public/mediapipe-wasm
+
+.env
+.env.*
+!.env.example

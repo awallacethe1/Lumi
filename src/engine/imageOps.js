@@ -4,8 +4,8 @@
 // Computers get near full size; phones a bit less so they don't run out of memory.
 const IS_PHONE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 const MEM = (typeof navigator !== 'undefined' && navigator.deviceMemory) || (IS_PHONE ? 4 : 8);
-export const MAX_DIM = IS_PHONE ? 4096 : 8192;
-const MAX_PIXELS = IS_PHONE ? (MEM >= 6 ? 16e6 : 12.5e6) : 24e6;
+export const MAX_DIM = IS_PHONE ? 3200 : 8192;
+const MAX_PIXELS = IS_PHONE ? 6e6 : 24e6;
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth01 = (t) => t * t * (3 - 2 * t);
@@ -41,7 +41,9 @@ export async function fileToImage(file) {
     const ctx = c.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, w, h);
-    return { w, h, originalW, originalH, data: ctx.getImageData(0, 0, w, h).data };
+    const data = ctx.getImageData(0, 0, w, h).data;
+    c.width = c.height = 1;
+    return { w, h, originalW, originalH, data, originalFile: file };
   } finally {
     URL.revokeObjectURL(url);
   }

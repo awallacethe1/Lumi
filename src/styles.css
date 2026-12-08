@@ -188,3 +188,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-2); 
 @media(max-width: 420px) { .topbar .brand .logo-dot { display: none; } .scan-btn { font-size: 11px; padding: 3px; } .dock { max-height: 46dvh; overflow-y: auto; } }
 
 .look-components { display: grid; gap: 8px; max-height: 165px; overflow-y: auto; }
+
+/* Maximize the image viewport on phones without cropping. */
+.workspace { min-height: 0; overflow: hidden; }
+.photo { outline: none; }
+.topbar, .dock { flex-shrink: 0; }
+@media (pointer: coarse) { .panel-wrap { min-height: 0; } .panel { padding: 7px 10px 4px; } .dock { max-height: 38dvh; overflow-y: auto; } .tool { padding: 5px 0 4px; } .hint { margin-top: 5px; } }

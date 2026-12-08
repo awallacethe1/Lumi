@@ -39,7 +39,7 @@ export default function CanvasStage({
 
   const isBrush = brushMode || BRUSH_TOOLS.has(tool);
   const scale = fit * view.zoom;
-  const radius = editor.loaded ? Math.min(tool === 'heal' ? 80 : Infinity, editor.brushRadius(brush.size)) : 0;
+  const radius = editor.loaded ? Math.min(tool === 'heal' ? 80 : tool === 'reshape' ? 320 : Infinity, editor.brushRadius(brush.size)) : 0;
 
   // Fit photo to the available space.
   const measure = useCallback(() => {
@@ -47,7 +47,7 @@ export default function CanvasStage({
     if (!el || !editor.loaded) return;
     setStageSize({ w: el.clientWidth, h: el.clientHeight });
     if (handleDrag.current) return; // keep the zoom steady while dragging (Longer legs changes the size)
-    const pad = 24;
+    const pad = 0;
     const f = Math.min((el.clientWidth - pad * 2) / editor.w, (el.clientHeight - pad * 2) / editor.h);
     setFit(Math.max(0.01, f));
   }, [editor]);
@@ -230,7 +230,7 @@ export default function CanvasStage({
 
     if (g.type === 'draw') {
       const events = e.nativeEvent.getCoalescedEvents ? e.nativeEvent.getCoalescedEvents() : [];
-      const list = events.length ? events : [e];
+      const list = tool === 'reshape' ? [events.at(-1) || e] : (events.length ? events : [e]);
       for (const ev of list) {
         const p = toImage(ev);
         p.x = Math.max(0, Math.min(editor.w - 1, p.x));
@@ -313,7 +313,7 @@ export default function CanvasStage({
       onPointerCancel={onPointerUp}
       onLostPointerCapture={onPointerUp}
       onPointerLeave={(e) => e.pointerType === 'mouse' && showCursor(false)}
-      onDoubleClick={() => !isBrush && resetView()}
+      onDoubleClick={resetView}
     >
       <canvas
         ref={canvasRef}
@@ -324,7 +324,6 @@ export default function CanvasStage({
           transform: `translate(calc(-50% + ${view.x}px), calc(-50% + ${view.y}px))`,
         }}
       />
-      <canvas ref={loupeRef} className="loupe" width={LOUPE} height={LOUPE} style={{ display: 'none' }} />
       {isBrush && (
         <div ref={cursorRef} className="brush-cursor" style={{ opacity: 0 }}>
           <div style={{ width: cursorSize, height: cursorSize }} />

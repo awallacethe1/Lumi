@@ -249,7 +249,7 @@ export default function App() {
       setPrepared(null);
       bump();
       requestDraw();
-      if (img.w !== img.originalW || img.h !== img.originalH) flash(`Photo resized to ${img.w} × ${img.h} for device memory`);
+      if (img.w !== img.originalW || img.h !== img.originalH) flash(`Mobile editing and export: ${img.w} × ${img.h}. Original file unchanged.`);
     } catch (e) {
       setError(e.message || 'Could not open that photo.');
     } finally {

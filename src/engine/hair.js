@@ -60,9 +60,8 @@ export async function segmentPerson(imageData) {
   const masks = res.confidenceMasks || [];
   if (masks.length < 2) throw new Error('Unexpected segmentation output');
   const hair = resample(masks[1], w, h);
-  const bg = resample(masks[0], w, h);
-  const person = new Float32Array(w * h);
-  for (let p = 0; p < person.length; p++) person[p] = 1 - bg[p];
+  const person = resample(masks[0], w, h);
+  for (let p = 0; p < person.length; p++) person[p] = 1 - person[p];
   for (const k of masks) k.close();
   return { hair, person };
 }

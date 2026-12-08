@@ -1,4 +1,5 @@
 import * as ops from './imageOps.js';
+import { WarpSession } from './warpSession.js';
 import { DEFAULT_ADJ, FILTERS, effectiveAdjustments, isNeutral } from './presets.js';
 import { DEFAULT_MAKEUP, buildMakeupLayers } from './makeup.js';
 import { DEFAULT_SHAPE, applyFaceShapeTo } from './faceShape.js';
@@ -10,7 +11,7 @@ import { DEFAULT_BODY, applyBodyWarpTo, legBand, stretchLegs } from './bodyShape
 // Phones have less memory, so keep fewer undo steps there.
 const IS_PHONE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 // Undo steps are full snapshots, so how many we keep depends on photo size.
-const HISTORY_BUDGET = (IS_PHONE ? 72 : 160) * 1024 * 1024; // bytes
+const HISTORY_BUDGET = (IS_PHONE ? 48 : 160) * 1024 * 1024; // bytes
 const maxHistory = (w, h) => Math.max(2, Math.min(25, Math.floor(HISTORY_BUDGET / (w * h * 4))));
 
 const LABELS = {
@@ -167,9 +168,10 @@ export class Editor {
     this.h = h;
     this.orig = orig;
     this.work = work;
-    this.out = new Uint8ClampedArray(work.length);
+    this.out = null;
+    this.warpSession = null;
     this.workImage = new ImageData(this.work, w, h);
-    this.outImage = new ImageData(this.out, w, h);
+    this.outImage = null;
     this.origImage = new ImageData(orig, w, h);
     this._cache = {};
     this._layers = null;
@@ -190,6 +192,7 @@ export class Editor {
 
   commit(label, imageChanged) {
     const prev = this.current;
+    if (imageChanged && !['Reshape','Face','Body'].includes(label)) this.warpSession = null;
     const entry = {
       label,
       w: this.w,
@@ -236,6 +239,7 @@ export class Editor {
   }
 
   _restore(e) {
+    this.warpSession = null;
     if (e.w !== this.w || e.h !== this.h || e.orig !== this.orig) {
       this._setImage(e.w, e.h, e.orig, e.work.slice());
     } else {
@@ -302,7 +306,7 @@ export class Editor {
           const tw = Math.min(w, (tx + 1) * size + pad) - x0, th = Math.min(h, (ty + 1) * size + pad) - y0;
           const buf = ops.cropData(start, w, x0, y0, tw, th);
           tile = { x0, y0, tw, data: fn(buf, tw, th, edge) };
-          if (tiles.size >= 16) tiles.delete(tiles.keys().next().value);
+          if (tiles.size >= (IS_PHONE ? 6 : 16)) tiles.delete(tiles.keys().next().value);
           tiles.set(key, tile);
         }
         lastKey = key; last = tile;
@@ -315,6 +319,7 @@ export class Editor {
   beginStroke(tool, x, y, { radius, strength, mode, softness = 0.55 }) {
     if (this.stroke) this.endStroke();
     const start = this.current.work;
+    if (!['reshape','face','body'].includes(tool)) this.warpSession = null;
     this.faceSession = null; this.bodySession = null; this.bgSession = null;
     if (tool === 'heal') radius = Math.min(80, radius);
     // Face / Body touch editing = reshape that moves only the person.
@@ -340,7 +345,15 @@ export class Editor {
       else this._mask.fill(0);
     }
     if (tool === 'erase') strength = 1;
-    this.stroke = { tool, label, start, target, radius, strength, mode, softness, prot, protect, last: { x, y }, dirty: false };
+    this.stroke = { tool, label, start, target, radius, strength, mode, softness, prot, protect, last: { x, y }, anchor: { x, y }, dirty: false };
+    if (tool === 'reshape') {
+      if (!this.warpSession || this.warpSession.latest !== start || this.warpSession.overBudget) this.warpSession = new WarpSession(start,this.w,this.h);
+      this.warpSession.latest = start;
+      if (mode === 'push') return null;
+      const r = this.warpSession.preview(this.work,start,protect,x,y,radius,0,0,(mode==='enlarge'?1:-1)*strength*.18,mode);
+      this.stroke.dirty = !!this.warpSession.patch;
+      return r;
+    }
 
     if (tool === 'heal') {
       const r = ops.healSpot(this.work, this.w, this.h, x, y, radius, protect, strength);
@@ -357,28 +370,12 @@ export class Editor {
     const { x: lx, y: ly } = s.last;
     const dist = Math.hypot(x - lx, y - ly);
 
-    if (s.tool === 'reshape' && s.mode === 'push') {
-      if (dist < 0.5) return null;
-      // Split long moves so fast drags don't tear the image.
-      const maxStep = Math.max(1, s.radius * 0.2);
-      const steps = Math.ceil(dist / maxStep);
-      let rect = null;
-      let px = lx, py = ly;
-      for (let i = 1; i <= steps; i++) {
-        const nx = lx + ((x - lx) * i) / steps;
-        const ny = ly + ((y - ly) * i) / steps;
-        const r = ops.warpPush(this.work, this.w, this.h, px, py, nx, ny, s.radius, s.strength, s.protect);
-        if (r && s.prot) {
-          ops.warpPush(s.prot.maskWork, this.w, this.h, px, py, nx, ny, s.radius, s.strength);
-          keepBackgroundBuf(this.work, s.start, s.prot.maskImg, s.prot.maskWork, s.prot.plate, this.w, r);
-        }
-        rect = ops.unionRect(rect, r);
-        px = nx;
-        py = ny;
-      }
-      s.last = { x, y };
-      if (rect) s.dirty = true;
-      return rect;
+    if (s.tool === 'reshape') {
+      const dx=x-s.anchor.x,dy=y-s.anchor.y;
+      const amount=s.mode==='push'?s.strength:(s.mode==='enlarge'?1:-1)*s.strength*Math.min(.45,.18+Math.hypot(dx,dy)/Math.max(1,s.radius)*.12);
+      const r=this.warpSession.preview(this.work,s.start,s.protect,s.anchor.x,s.anchor.y,s.radius,dx,dy,amount,s.mode);
+      s.dirty=!!this.warpSession.patch;
+      s.last={x,y};return r;
     }
 
     const spacing = Math.max(1, s.radius * (s.tool === 'heal' ? 0.8 : 0.2));
@@ -417,6 +414,7 @@ export class Editor {
   cancelStroke() {
     const s = this.stroke;
     this.stroke = null;
+    if (s?.tool === 'reshape') this.warpSession?.clearPreview(this.work,s.start);
     if (!s || !s.dirty) return false;
     if (s.start.length === this.work.length) this.work.set(s.start);
     return true;
@@ -440,8 +438,9 @@ export class Editor {
       this.faces = null; // find the face again so makeup lines up
       this._layers = null;
     }
-    if (s.tool === 'reshape') { this.faces = null; this._layers = null; }
+    if (s.tool === 'reshape') { this.warpSession.commit(); this.faces = null; this._layers = null; }
     this.commit(LABELS[s.label] || LABELS[s.tool] || 'Edit', true);
+    if (s.tool === 'reshape') this.warpSession.latest = this.current.work;
     return true;
   }
 
@@ -515,6 +514,7 @@ export class Editor {
       if (isNeutral(eff)) {
         ctx.putImageData(this.workImage, 0, 0, r.x, r.y, r.w, r.h);
       } else {
+        if (!this.out) { this.out = new Uint8ClampedArray(this.work.length); this.outImage = new ImageData(this.out,this.w,this.h); }
         ops.renderAdjusted(this.work, this.out, this.w, this.h, eff, r);
         ctx.putImageData(this.outImage, 0, 0, r.x, r.y, r.w, r.h);
       }
@@ -559,7 +559,7 @@ export class Editor {
   // Finds faces in the current photo. Safe to call repeatedly; ignores stale results.
   async detect() {
     const entry = this.current;
-    const image = new ImageData(entry.work.slice(), entry.w, entry.h);
+    const image = new ImageData(entry.work, entry.w, entry.h);
     const faces = await detectFaces(image);
     entry.faces = faces;
     if (this.current?.work === entry.work) {
@@ -831,7 +831,7 @@ export class Editor {
 
   async detectBody() {
     const entry = this.current;
-    const image = new ImageData(entry.work.slice(), entry.w, entry.h);
+    const image = new ImageData(entry.work, entry.w, entry.h);
     const body = await detectBodies(image);
     entry.body = body;
     if (this.current?.work === entry.work) { this.current.body = body; this.body = body; this._layers = null; }
@@ -939,7 +939,7 @@ export class Editor {
 
   async detectHair() {
     const entry = this.current;
-    const image = new ImageData(entry.work.slice(), entry.w, entry.h);
+    const image = new ImageData(entry.work, entry.w, entry.h);
     const hair = await detectHair(image, entry.faces || this.faces, entry.body?.mask || this.body?.mask);
     entry.hair = hair;
     if (this.current?.work === entry.work) {

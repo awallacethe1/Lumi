@@ -222,7 +222,11 @@ export function MakeupPanel({ makeup, active, setActive, onChange, onCommit }) {
             style={{ background: c }}
             aria-label={c}
             onClick={() => {
+<<<<<<< HEAD
               onChange(active, { color: c, amount: s.amount || 50 });
+=======
+              onChange(active, { color: c, amount: s.amount || 10 });
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
               onCommit();
             }}
           />
@@ -231,13 +235,21 @@ export function MakeupPanel({ makeup, active, setActive, onChange, onCommit }) {
           <input
             type="color"
             value={s.color}
+<<<<<<< HEAD
             onChange={(e) => onChange(active, { color: e.target.value, amount: s.amount || 50 })}
+=======
+            onChange={(e) => onChange(active, { color: e.target.value, amount: s.amount || 10 })}
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
             onBlur={onCommit}
           />
         </label>
       </div>
       <div className="slider-row single">
+<<<<<<< HEAD
         <Slider label="Amount" min={0} max={100} value={s.amount} onChange={(v) => onChange(active, { amount: v })} onCommit={onCommit} />
+=======
+        <Slider label={`${item.label} amount (%)`} min={0} max={100} value={s.amount} onChange={(v) => onChange(active, { amount: v })} onCommit={onCommit} />
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       </div>
       <p className="hint">Tap your lips, cheeks, eyelids or brows. Slide left or right to make it lighter or stronger.</p>
     </div>
@@ -350,7 +362,11 @@ export function BodyPanel({ values, onShape, onCommit, onBlurBg, hasMask, brush,
       {sliders ? (
         <>
           <div className="chips">
+<<<<<<< HEAD
             {BODY_SLIDERS.map((s) => (
+=======
+            {BODY_SLIDERS.filter(s => s.key !== 'legs').map((s) => (
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
               <button key={s.key} className={`chip ${active === s.key ? 'on' : ''}`} onClick={() => setActive(s.key)}>
                 {s.label}
                 {values[s.key] !== 0 && <i className="dot" />}

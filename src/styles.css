@@ -47,7 +47,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-2); 
 .stage.is-pan:active { cursor: grabbing; }
 .photo { position: absolute; left: 50%; top: 50%; outline: 1px solid var(--line); background: #fff; }
 .brush-cursor { position: absolute; left: 0; top: 0; pointer-events: none; transition: opacity 0.12s; will-change: transform; }
+<<<<<<< HEAD
 .brush-cursor > div { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.95); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(0, 0, 0, 0.5); background: rgba(255, 255, 255, 0.08); }
+=======
+.brush-cursor > div { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.95); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(0, 0, 0, 0.5); background: transparent; }
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
 .zoom-chip { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
 .badge { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #000; color: #fff; pointer-events: none; }
 .badge.subtle { background: #fff; color: var(--muted); border: 1px solid var(--line); font-weight: 500; }
@@ -169,3 +173,25 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-2); 
 .save-error button { text-decoration: underline; }
 .toast { max-width: calc(100% - 24px); text-align: center; z-index: 8; pointer-events: none; }
 @media (max-width: 420px) { .topbar { padding-inline: 8px; gap: 4px; } .top-actions { gap: 0; } .icon-btn { width: 34px; } .primary-btn { padding-inline: 11px; margin-left: 2px; } .brand { font-size: 18px; gap: 4px; } }
+<<<<<<< HEAD
+=======
+.look-stack { width: 100%; min-width: 0; }
+.look-stack .panel { padding-top: 6px; }
+.intensity-presets { display: flex; gap: 5px; margin: 8px 0; overflow-x: auto; }
+.intensity-presets button { flex: 1 0 auto; padding: 6px 8px; border: 1px solid var(--line); border-radius: 20px; font-size: 12px; }
+.intensity-presets button.on { background: #000; color: #fff; }
+.scan-btn { font-size: 12px; white-space: nowrap; padding: 6px; }
+.camera-entry { margin: 12px 0; }
+.camera-modal { position: fixed; inset: 0; z-index: 100; background: #000b; display: grid; place-items: center; padding: 12px; }
+.camera-card { width: min(100%, 440px); max-height: 95dvh; overflow: auto; background: #fff; border-radius: 18px; padding: 16px; text-align: center; }
+.camera-header, .camera-buttons { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.camera-preview { position: relative; background: #171717; border-radius: 12px; overflow: hidden; height: min(46dvh, 360px); }
+.camera-preview video { width: 100%; height: 100%; object-fit: contain; }
+.face-guide { position: absolute; inset: 12% 28%; border: 2px dashed #fffc; border-radius: 50%; pointer-events: none; }
+.camera-card p { font-size: 14px; }
+.camera-fallback { display: block; padding: 8px; text-decoration: underline; cursor: pointer; }
+.camera-fallback input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+@media(max-width: 420px) { .topbar .brand .logo-dot { display: none; } .scan-btn { font-size: 11px; padding: 3px; } .dock { max-height: 46dvh; overflow-y: auto; } }
+
+.look-components { display: grid; gap: 8px; max-height: 165px; overflow-y: auto; }
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)

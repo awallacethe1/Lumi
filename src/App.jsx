@@ -3,6 +3,10 @@ import { Editor } from './engine/editor.js';
 import { fileToImage, unionRect } from './engine/imageOps.js';
 import { autoAdjust } from './engine/auto.js';
 import Slider from './components/Slider.jsx';
+<<<<<<< HEAD
+=======
+import Camera from './components/Camera.jsx';
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
 import { DEFAULT_ADJ } from './engine/presets.js';
 import { bodyHandles, faceHandles, handlePosition, makeupAt } from './engine/handles.js';
 import { SHAPE_SLIDERS } from './engine/faceShape.js';
@@ -24,6 +28,10 @@ import {
   MakeupPanel,
 } from './components/Panels.jsx';
 
+<<<<<<< HEAD
+=======
+const PROTECTED_TOOLS = new Set(['smooth','heal','whiten','details','matte','light','reshape','face','body','looks','makeup']);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
 const FACE_TOOLS = new Set(['looks', 'makeup', 'face']);
 
 const TOOLS = [
@@ -55,10 +63,17 @@ const TOOLS = [
 ];
 
 const DEFAULT_BRUSHES = {
+<<<<<<< HEAD
   smooth: { size: 30, strength: 70 },
   heal: { size: 8, strength: 100 },
   whiten: { size: 14, strength: 60 },
   reshape: { size: 35, strength: 70, mode: 'push' },
+=======
+  smooth: { size: 24, strength: 35 },
+  heal: { size: 8, strength: 100 },
+  whiten: { size: 14, strength: 60 },
+  reshape: { size: 25, strength: 45, mode: 'push' },
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
   restore: { size: 30, strength: 100 },
   blur: { size: 40, strength: 100 },
   erase: { size: 10, strength: 100 },
@@ -95,7 +110,12 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [faceState, setFaceState] = useState('idle'); // idle | detecting | ok | none | error
   const [lookId, setLookId] = useState('none');
+<<<<<<< HEAD
   const [lookStrength, setLookStrength] = useState(70);
+=======
+  const [lookStrength, setLookStrength] = useState(25);
+  const [cameraOpen, setCameraOpen] = useState(false);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
   const activeLook = useRef(null);
   const [prepared, setPrepared] = useState(null);
   const [bodyState, setBodyState] = useState('idle');
@@ -146,7 +166,11 @@ export default function App() {
 
   // Body detection loads when Face or Body is opened (Face uses its person mask to keep the background still).
   useEffect(() => {
+<<<<<<< HEAD
     if (!['body', 'face', 'background', 'hair'].includes(tool) || !editor.loaded) return;
+=======
+    if (!['background','body'].includes(tool) || !editor.loaded) return;
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     if (editor.body === null && bodyState !== 'detecting' && bodyState !== 'error') runBodyDetect();
     else if (editor.body) setBodyState(editor.body.bodies.length ? 'ok' : 'none');
   }, [tool, rev, editor, runBodyDetect]);
@@ -158,9 +182,18 @@ export default function App() {
     const seq = ++hairSeq.current;
     setHairState('detecting');
     try {
+<<<<<<< HEAD
       if (editor.faces === null) await editor.detect().catch(() => {});
       if (editor.body === null) await editor.detectBody().catch(() => {});
       const hair = await editor.detectHair();
+=======
+      let hair = await editor.detectHair();
+      if (!hair.person && !editor.personMask) {
+        if (editor.body === null) await editor.detectBody().catch(() => {});
+        if (editor.faces === null) await editor.detect().catch(() => {});
+        hair = await editor.detectHair();
+      }
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       if (seq !== hairSeq.current) return;
       let any = false;
       for (let i = 0; i < hair.mask.length; i += 7) if (hair.mask[i] > 0.4) { any = true; break; }
@@ -174,7 +207,11 @@ export default function App() {
 
   // Hair tool, and Backdrop (the same model gives a cleaner person outline).
   useEffect(() => {
+<<<<<<< HEAD
     if (!['hair', 'background', 'face', 'body'].includes(tool) || !editor.loaded) return;
+=======
+    if (!(['hair','background'].includes(tool) || PROTECTED_TOOLS.has(tool)) || !editor.loaded) return;
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     if (editor.hair === null && hairState !== 'detecting' && hairState !== 'error') runHairDetect();
     else if (editor.hair) setHairState('ok');
   }, [tool, rev, editor, runHairDetect]);
@@ -220,7 +257,11 @@ export default function App() {
 
   /* -------------------------------------------------------- open / export */
 
+<<<<<<< HEAD
   const openFile = async (file) => {
+=======
+  const openFile = async (file, scan = false) => {
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     if (!file || saveLock.current) return;
     if (file.type && !file.type.startsWith('image/')) {
       setError('Please choose an image file.');
@@ -232,12 +273,20 @@ export default function App() {
       const img = await fileToImage(file);
       detectSeq.current++; bodySeq.current++; hairSeq.current++;
       editor.load(img);
+<<<<<<< HEAD
       setTool('enhance');
+=======
+      setTool(scan ? 'looks' : 'enhance');
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       setComparing(false);
       setFaceState('idle');
       setBodyState('idle');
       setHairState('idle');
       setLookId('none');
+<<<<<<< HEAD
+=======
+      setLookStrength(25);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       activeLook.current = null;
       setPrepared(null);
       bump();
@@ -322,6 +371,10 @@ export default function App() {
   const onStroke = (phase, x, y) => {
     let rect;
     if (phase === 'begin') {
+<<<<<<< HEAD
+=======
+      if (PROTECTED_TOOLS.has(tool) && !editor.personMask) { flash('Scan the subject before editing'); return; }
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       rect = editor.beginStroke(tool, x, y, {
         radius: editor.brushRadius(brush.size),
         strength: brush.strength / 100,
@@ -388,14 +441,26 @@ export default function App() {
     const makeup = structuredClone(look.makeup);
     // A look changes facial cosmetics, not previously selected hair color.
     if (editor.makeup.hair) makeup.hair = structuredClone(editor.makeup.hair);
+<<<<<<< HEAD
     for (const [key, item] of Object.entries(makeup)) if (key !== 'hair' && typeof item.amount === 'number') item.amount = Math.round(item.amount * strength / 100);
     editor.setMakeup(makeup);
     editor.filter = { ...look.filter, intensity: Math.round(look.filter.intensity * strength / 100) };
+=======
+    for (const [key, item] of Object.entries(makeup)) if (key !== 'hair' && typeof item.amount === 'number') item.amount = item.amount * strength / 100;
+    editor.setMakeup(makeup);
+    // Portrait looks do not change the background or overwrite the user's filter.
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     bump(); requestDraw();
   };
   const pickLook = (look) => {
     activeLook.current = look; setLookId(look.id);
+<<<<<<< HEAD
     applyLook(look, lookStrength); commitSettings('Look');
+=======
+    const strength = look.id === 'barely' ? 15 : 25;
+    setLookStrength(strength);
+    applyLook(look, strength); commitSettings('Look');
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
   };
   const enhance = () => {
     editor.adj = { ...DEFAULT_ADJ, ...autoAdjust(editor.work) };
@@ -491,7 +556,11 @@ export default function App() {
       setMakeupItem(t.key, { amount });
       setLiveLabel(`${LABEL[t.key]} ${amount}`);
     } else {
+<<<<<<< HEAD
       if (!t.moved && t.start === 0) setMakeupItem(t.key, { amount: t.key === 'hair' ? 60 : 55 });
+=======
+      if (!t.moved && t.start === 0) setMakeupItem(t.key, { amount: t.key === 'hair' ? 30 : 10 });
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       commitSettings('Makeup');
       touch.current = null;
       setLiveLabel('');
@@ -529,6 +598,10 @@ export default function App() {
   };
 
   const quickFix = (kind) => {
+<<<<<<< HEAD
+=======
+    if (!editor.personMask) { flash('Scan the subject before retouching'); return; }
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     if (editor.quickFix(kind)) {
       bump();
       requestDraw();
@@ -616,6 +689,10 @@ export default function App() {
         </div>
         {hasImage && (
           <div className="top-actions">
+<<<<<<< HEAD
+=======
+            <button className="scan-btn" onClick={() => setCameraOpen(true)}>Scan face</button>
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
             <button className="icon-btn" title="Open another photo" onClick={() => fileRef.current.click()}>
               <Icon name="image" />
             </button>
@@ -689,6 +766,10 @@ export default function App() {
               <button className="primary-btn big" onClick={() => fileRef.current.click()} disabled={loading}>
                 <Icon name="image" size={20} /> {loading ? 'Opening…' : 'Choose a photo'}
               </button>
+<<<<<<< HEAD
+=======
+              <div className="camera-entry"><button className="fix" disabled={loading} onClick={() => setCameraOpen(true)}>Scan face / camera</button></div>
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
               <p className="small">or drop / paste an image here</p>
               {error && <p className="error">{error}</p>}
             </div>
@@ -703,8 +784,13 @@ export default function App() {
         <footer className="dock">
           <div className="panel-wrap">
             {FACE_TOOLS.has(tool) && faceState !== 'ok' && <FaceStatus state={faceState} onRetry={runDetect} />}
+<<<<<<< HEAD
             {tool === 'enhance' && <div className="panel"><div className="quickfix"><button className="fix" onClick={enhance}>Auto enhance</button><button className="fix" onClick={() => setTool('looks')}>Portrait looks</button><button className="fix" onClick={() => setTool('face')}>Skin retouch</button></div><p className="hint">Auto enhance analyzes the photo for exposure, shadows and color.</p></div>}
             {FACE_TOOLS.has(tool) && faceState === 'ok' && tool === 'looks' && <><LooksPanel current={lookId} onPick={pickLook} /><div className="panel"><Slider label="Look intensity" value={lookStrength} onChange={v => {setLookStrength(v); if (activeLook.current) applyLook(activeLook.current,v);}} onCommit={() => commitSettings('Look intensity')} /><div className="quickfix"><button className="fix" onClick={() => quickFix('skin')}>Smooth skin</button><button className="fix" onClick={() => quickFix('teeth')}>Whiten teeth</button></div></div></>}
+=======
+            {tool === 'enhance' && <div className="panel"><div className="quickfix"><button className="fix" onClick={() => {setTool('looks'); runDetect();}}>Scan this photo</button><button className="fix" onClick={enhance}>Auto enhance</button><button className="fix" onClick={() => setTool('looks')}>Portrait looks</button><button className="fix" onClick={() => setTool('face')}>Skin retouch</button></div><p className="hint">Auto enhance analyzes the photo for exposure, shadows and color.</p></div>}
+            {FACE_TOOLS.has(tool) && faceState === 'ok' && tool === 'looks' && <div className="look-stack"><LooksPanel current={lookId} onPick={pickLook} /><div className="panel"><Slider label="Look intensity (%)" value={lookStrength} onChange={v => {setLookStrength(v); if (activeLook.current) applyLook(activeLook.current,v);}} onCommit={() => commitSettings('Look intensity')} /><div className="intensity-presets">{[0, 5, 10, 25, 50, 75, 100].map(v => <button key={v} className={lookStrength === v ? 'on' : ''} onClick={() => {setLookStrength(v); if (activeLook.current) {applyLook(activeLook.current, v); commitSettings('Look intensity');}}}>{v}%</button>)}</div><div className="look-components">{MAKEUP_ITEMS.filter(m => m.key !== 'iris').map(m => <Slider key={m.key} label={m.label} min={0} max={100} value={editor.makeup[m.key].amount} onChange={v => setMakeupItem(m.key, {amount:v})} onCommit={() => commitSettings('Look detail')} />)}</div><div className="quickfix"><button className="fix" onClick={() => quickFix('skin')}>Smooth skin</button><button className="fix" onClick={() => quickFix('teeth')}>Whiten teeth</button></div></div></div>}
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
             {FACE_TOOLS.has(tool) && faceState === 'ok' && tool === 'makeup' && (
               <MakeupPanel
                 makeup={editor.makeup}
@@ -755,6 +841,10 @@ export default function App() {
                 setSliders={setBodySliders}
               />
             )}
+<<<<<<< HEAD
+=======
+            {PROTECTED_TOOLS.has(tool) && <p className="hint">{editor.personMask ? 'Background protection on · subject edges locked' : 'Background protection: scanning subject. Editing is locked until a mask is available.'} {!editor.personMask && (hairState === 'error' || hairState === 'none' || hairState === 'ok') && <button className="fix" onClick={runHairDetect}>Retry scan</button>}</p>}
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
             {BRUSH_TOOLS.includes(tool) && (
               <BrushPanel tool={tool} brush={brush} setBrush={setBrush} />
             )}
@@ -791,6 +881,10 @@ export default function App() {
         </footer>
       )}
 
+<<<<<<< HEAD
+=======
+      {cameraOpen && <Camera onClose={() => setCameraOpen(false)} onCapture={file => {setCameraOpen(false); openFile(file, true);}} />}
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       <input
         ref={fileRef}
         type="file"

@@ -320,10 +320,21 @@ export class Editor {
     // Face / Body touch editing = reshape that moves only the person.
     const label = tool;
     let prot = null;
+<<<<<<< HEAD
     if (tool === 'face' || tool === 'body') {
       tool = 'reshape';
       mode = mode || 'push';
       // Use direct local deformation instead of building an expensive whole-image background plate on touch.
+=======
+    const protectedTool = ['face','body','reshape','smooth','heal','whiten','matte','details','light'].includes(tool);
+    const protect = protectedTool ? this.personMask : null;
+    if (protectedTool && !protect) return null;
+    if (protect && ops.subjectWeight(protect[Math.round(Math.max(0, Math.min(this.h-1,y)))*this.w+Math.round(Math.max(0,Math.min(this.w-1,x)))]) === 0) return null;
+    if (tool === 'face' || tool === 'body') {
+      tool = 'reshape';
+      mode = mode || 'push';
+      // Local deformation is restricted by the segmentation confidence mask.
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     }
     let target = null;
     if (['smooth', 'details', 'matte'].includes(tool)) target = this._tileTarget(tool, start);
@@ -336,10 +347,17 @@ export class Editor {
       else this._mask.fill(0);
     }
     if (tool === 'erase') strength = 1;
+<<<<<<< HEAD
     this.stroke = { tool, label, start, target, radius, strength, mode, softness, prot, last: { x, y }, dirty: false };
 
     if (tool === 'heal') {
       const r = ops.healSpot(this.work, this.w, this.h, x, y, radius);
+=======
+    this.stroke = { tool, label, start, target, radius, strength, mode, softness, prot, protect, last: { x, y }, dirty: false };
+
+    if (tool === 'heal') {
+      const r = ops.healSpot(this.work, this.w, this.h, x, y, radius, protect, strength);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       this.stroke.dirty = !!r;
       return r;
     }
@@ -363,7 +381,11 @@ export class Editor {
       for (let i = 1; i <= steps; i++) {
         const nx = lx + ((x - lx) * i) / steps;
         const ny = ly + ((y - ly) * i) / steps;
+<<<<<<< HEAD
         const r = ops.warpPush(this.work, this.w, this.h, px, py, nx, ny, s.radius, s.strength);
+=======
+        const r = ops.warpPush(this.work, this.w, this.h, px, py, nx, ny, s.radius, s.strength, s.protect);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
         if (r && s.prot) {
           ops.warpPush(s.prot.maskWork, this.w, this.h, px, py, nx, ny, s.radius, s.strength);
           keepBackgroundBuf(this.work, s.start, s.prot.maskImg, s.prot.maskWork, s.prot.plate, this.w, r);
@@ -394,12 +416,21 @@ export class Editor {
     const s = this.stroke;
     let r = null;
     if (s.tool === 'heal') {
+<<<<<<< HEAD
       r = ops.healSpot(this.work, this.w, this.h, x, y, s.radius);
     } else if (s.target) {
       r = ops.applyDab(this.work, s.start, s.target, this._mask, this.w, this.h, x, y, s.radius, s.strength, s.softness);
     } else if (s.tool === 'reshape') {
       const amount = (s.mode === 'enlarge' ? 1 : -1) * s.strength * 0.08;
       r = ops.warpScale(this.work, this.w, this.h, x, y, s.radius, amount);
+=======
+      r = ops.healSpot(this.work, this.w, this.h, x, y, s.radius, s.protect, s.strength);
+    } else if (s.target) {
+      r = ops.applyDab(this.work, s.start, s.target, this._mask, this.w, this.h, x, y, s.radius, s.strength, s.softness, s.protect);
+    } else if (s.tool === 'reshape') {
+      const amount = (s.mode === 'enlarge' ? 1 : -1) * s.strength * 0.08;
+      r = ops.warpScale(this.work, this.w, this.h, x, y, s.radius, amount, s.protect);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       if (r && s.prot) {
         ops.warpScale(s.prot.maskWork, this.w, this.h, x, y, s.radius, amount);
         keepBackgroundBuf(this.work, s.start, s.prot.maskImg, s.prot.maskWork, s.prot.plate, this.w, r);
@@ -436,6 +467,10 @@ export class Editor {
       this.faces = null; // find the face again so makeup lines up
       this._layers = null;
     }
+<<<<<<< HEAD
+=======
+    if (s.tool === 'reshape') { this.faces = null; this._layers = null; }
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     this.commit(LABELS[s.label] || LABELS[s.tool] || 'Edit', true);
     return true;
   }
@@ -541,7 +576,11 @@ export class Editor {
     if (!this._layers) {
       const hm = this.hair?.mask && this.hair.mask.length === this.w * this.h ? this.hair.mask : null;
       const sel = this.selectedFace;
+<<<<<<< HEAD
       this._layers = buildMakeupLayers(sel ? [sel] : this.faces, this.w, this.h, this.makeup, hm);
+=======
+      this._layers = buildMakeupLayers(sel ? [sel] : this.faces, this.w, this.h, this.makeup, hm, this.personMask);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     }
     return this._layers;
   }
@@ -557,7 +596,12 @@ export class Editor {
     const image = new ImageData(entry.work.slice(), entry.w, entry.h);
     const faces = await detectFaces(image);
     entry.faces = faces;
+<<<<<<< HEAD
     if (this.current === entry) {
+=======
+    if (this.current?.work === entry.work) {
+      this.current.faces = faces;
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       this.faces = faces;
       this._layers = null;
     }
@@ -623,7 +667,11 @@ export class Editor {
   }
 
   setShape(key, value) {
+<<<<<<< HEAD
     if (!this.faces || !this.faces.length) return false;
+=======
+    if (!this.faces || !this.faces.length || !this.personMask) return false;
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     const cur = this.current;
     let s = this.faceSession;
     if (!s || (cur.work !== s.start && cur.work !== s.committed)) {
@@ -637,6 +685,7 @@ export class Editor {
   /* ---- live preview on a smaller copy while dragging (big photos), exact on release ---- */
 
   _live(s) {
+<<<<<<< HEAD
     if (s.w * s.h <= LIVE_PIXELS) return this._exact(s);
     const px = s.px || (s.px = this._makeProxy(s));
     // leave exact-path state
@@ -669,6 +718,9 @@ export class Editor {
     }
     s.liveRect = live;
     return ops.unionRect(oldLive, live) || { x: 0, y: 0, w: 0, h: 0 };
+=======
+    return this._exact(s);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
   }
 
   _exact(s) {
@@ -711,6 +763,7 @@ export class Editor {
     const { w } = s;
     const prev = s.dirty;
     if (prev) copyRect(s.start, this.work, w, prev);
+<<<<<<< HEAD
     const rect = warp(this.work);
     if (rect && this._bgPlate(s)) {
       if (prev) copyRect(s.maskImg, s.maskWork, w, prev);
@@ -718,6 +771,25 @@ export class Editor {
       this._keepBackground(s, rect);
     } else if (s.maskWork && prev) {
       copyRect(s.maskImg, s.maskWork, w, prev);
+=======
+    const mask = s.protect || (s.protect = this.personMask);
+    if (!mask) return null;
+    const rect = warp(this.work);
+    if (rect) {
+      // Warp the confidence field too, to reject pixels sampled from the background.
+      if (!s.guardOrig) {
+        s.guardOrig = new Uint8ClampedArray(mask.length * 4);
+        for (let p=0; p<mask.length; p++) { s.guardOrig[p*4]=mask[p]*255; s.guardOrig[p*4+3]=255; }
+        s.guardWork = s.guardOrig.slice();
+      }
+      if (prev) copyRect(s.guardOrig, s.guardWork, w, prev);
+      warp(s.guardWork);
+      for(let y=rect.y; y<rect.y+rect.h; y++) for(let x=rect.x; x<rect.x+rect.w; x++) {
+        const p=y*w+x, i=p*4;
+        const a=ops.subjectWeight(Math.min(mask[p],s.guardWork[i]/255));
+        for(let k=0;k<3;k++) this.work[i+k]=s.start[i+k]+(this.work[i+k]-s.start[i+k])*a;
+      }
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     }
     s.dirty = rect;
     return ops.unionRect(prev, rect) || { x: 0, y: 0, w: 0, h: 0 };
@@ -815,7 +887,11 @@ export class Editor {
     return { maskImg, plate, maskWork: maskImg.slice() };
   }
 
+<<<<<<< HEAD
   // Called when the finger lifts: replace the quick preview with the full-quality result.
+=======
+  // Finish any pending preview before committing.
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
   finishLive(kind) {
     const s = kind === 'body' ? this.bodySession : this.faceSession;
     if (!s || !s.liveRect) return null;
@@ -849,7 +925,11 @@ export class Editor {
     const image = new ImageData(entry.work.slice(), entry.w, entry.h);
     const body = await detectBodies(image);
     entry.body = body;
+<<<<<<< HEAD
     if (this.current === entry) this.body = body;
+=======
+    if (this.current?.work === entry.work) { this.current.body = body; this.body = body; this._layers = null; }
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     return body;
   }
 
@@ -869,7 +949,11 @@ export class Editor {
   }
 
   setBodyShape(key, value) {
+<<<<<<< HEAD
     if (!this.body || !this.body.bodies.length) return false;
+=======
+    if (!this.body || !this.body.bodies.length || !this.personMask || key === 'legs') return false;
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     const cur = this.current;
     let s = this.bodySession;
     if (!s || (cur.work !== s.start && cur.work !== s.committed)) {
@@ -957,7 +1041,12 @@ export class Editor {
     const image = new ImageData(entry.work.slice(), entry.w, entry.h);
     const hair = await detectHair(image, entry.faces || this.faces, entry.body?.mask || this.body?.mask);
     entry.hair = hair;
+<<<<<<< HEAD
     if (this.current === entry) {
+=======
+    if (this.current?.work === entry.work) {
+      this.current.hair = hair;
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       this.hair = hair;
       this._layers = null;
     }
@@ -1069,7 +1158,11 @@ export class Editor {
 
   // One-tap fixes using a mask made from the face landmarks.
   quickFix(kind, amount = { skin: 0.6, teeth: 0.85, eyes: 0.6 }[kind]) {
+<<<<<<< HEAD
     if (!this.selectedFace) return false;
+=======
+    if (!this.selectedFace || !this.personMask) return false;
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     const { w, h } = this;
     const c = document.createElement('canvas');
     c.width = w;
@@ -1112,7 +1205,11 @@ export class Editor {
     }
     const rgba = ctx.getImageData(0, 0, w, h).data;
     const mask = new Uint8Array(w * h);
+<<<<<<< HEAD
     for (let p = 0; p < mask.length; p++) mask[p] = rgba[p * 4 + 3];
+=======
+    for (let p = 0; p < mask.length; p++) mask[p] = rgba[p * 4 + 3] * (this.personMask ? ops.subjectWeight(this.personMask[p]) : 1);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     const start = this.current.work;
     let target;
     if (kind === 'skin') target = this._target('smooth', start);

@@ -43,6 +43,7 @@ export const hasMakeup = (mk) => MAKEUP_ITEMS.some((m) => mk[m.key]?.amount > 0)
 
 // How each item is blended. Several passes can share one layer.
 const BLEND = {
+<<<<<<< HEAD
   lips: [
     ['multiply', 0.5],
     ['color', 0.45],
@@ -75,6 +76,19 @@ const BLEND = {
     ['color', 0.7],
     ['soft-light', 0.45],
   ],
+=======
+  lips: [['color', .72], ['soft-light', .12]],
+  blush: [['color', .44], ['soft-light', .12]],
+  shadow: [['color', .52], ['multiply', .15]],
+  liner: [['multiply', .72]],
+  brows: [['multiply', .48]],
+  contour: [['soft-light', .38]],
+  highlight: [['soft-light', .30]],
+  lashes: [['multiply', .65]],
+  iris: [['color', .65]],
+  foundation: [['color', .30]],
+  hair: [['color', .70], ['soft-light', .20]],
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
 };
 
 function layerCanvas(b) {
@@ -90,8 +104,14 @@ function softEllipse(ctx, c, rx, ry, angle, color, ox, oy) {
   ctx.rotate(angle);
   ctx.scale(1, ry / rx);
   const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+<<<<<<< HEAD
   g.addColorStop(0, color);
   g.addColorStop(0.55, color + 'aa');
+=======
+  g.addColorStop(0, color + 'dd');
+  g.addColorStop(0.35, color + '99');
+  g.addColorStop(0.70, color + '33');
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
   g.addColorStop(1, color + '00');
   ctx.fillStyle = g;
   ctx.beginPath();
@@ -164,14 +184,22 @@ const DRAW = {
         x: o.x + (o.x - i.x) * 0.2 + ((up.x - ec.x) / ul) * ew * 0.12,
         y: o.y + (o.y - i.y) * 0.2 + ((up.y - ec.y) / ul) * ew * 0.12,
       };
+<<<<<<< HEAD
       ctx.lineWidth = Math.max(1, fw * 0.007);
+=======
+      ctx.lineWidth = Math.max(1, fw * 0.004);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       ctx.beginPath();
       ctx.moveTo(lidPts[lidPts.length - 1].x - ox, lidPts[lidPts.length - 1].y - oy);
       for (let k = lidPts.length - 2; k >= 0; k--) ctx.lineTo(lidPts[k].x - ox, lidPts[k].y - oy);
       ctx.lineTo(wing.x - ox, wing.y - oy);
       ctx.stroke();
       // thicker toward the outer corner
+<<<<<<< HEAD
       ctx.lineWidth = Math.max(1.5, fw * 0.012);
+=======
+      ctx.lineWidth = Math.max(1.5, fw * 0.007);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       ctx.beginPath();
       ctx.moveTo(lidPts[2].x - ox, lidPts[2].y - oy);
       ctx.lineTo(lidPts[0].x - ox, lidPts[0].y - oy);
@@ -241,13 +269,21 @@ Object.assign(DRAW, {
       const outer = lidPts[0], inner = lidPts[lidPts.length - 1];
       const ew = dist(outer, inner);
       const ox2 = (outer.x - inner.x) / ew, oy2 = (outer.y - inner.y) / ew;
+<<<<<<< HEAD
       const n = 22;
+=======
+      const n = 17;
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       for (let k = 0; k <= n; k++) {
         const t = k / n; // 0 = outer corner
         const seg = t * (lidPts.length - 1);
         const i0 = Math.floor(seg), i1 = Math.min(lidPts.length - 1, i0 + 1), ft = seg - i0;
         const p = { x: lidPts[i0].x + (lidPts[i1].x - lidPts[i0].x) * ft, y: lidPts[i0].y + (lidPts[i1].y - lidPts[i0].y) * ft };
+<<<<<<< HEAD
         const len = ew * (0.16 + 0.14 * (1 - t)) ; // longer toward the outer corner
+=======
+        const len = ew * (0.10 + 0.08 * (1 - t)) ; // longer toward the outer corner
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
         const flick = 0.55 * (1 - t);
         const ex = p.x + (ux + ox2 * flick) * len, ey = p.y + (uy + oy2 * flick) * len;
         ctx.lineWidth = Math.max(0.6, fw * 0.0028);
@@ -344,7 +380,11 @@ function hairLayer(mask, w, h, color, out) {
 /**
  * Build blend layers for all faces. Returns [{ canvas, x, y, mode, alpha }].
  */
+<<<<<<< HEAD
 export function buildMakeupLayers(faces, w, h, makeup, hairMask) {
+=======
+export function buildMakeupLayers(faces, w, h, makeup, hairMask, personMask) {
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
   const layers = [];
   const hs = makeup.hair;
   if (hs && hs.amount > 0 && hairMask) {
@@ -352,7 +392,11 @@ export function buildMakeupLayers(faces, w, h, makeup, hairMask) {
     hairLayer(hairMask, w, h, hs.color, out);
     if (out.canvas) {
       for (const [mode, k] of BLEND.hair) {
+<<<<<<< HEAD
         layers.push({ canvas: out.canvas, x: out.x, y: out.y, mode, alpha: Math.min(1, (hs.amount / 100) * k * 1.6) });
+=======
+        layers.push({ canvas: out.canvas, x: out.x, y: out.y, mode, alpha: Math.min(1, (hs.amount / 100) * k) });
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       }
     }
   }
@@ -367,11 +411,33 @@ export function buildMakeupLayers(faces, w, h, makeup, hairMask) {
     const ctx = c.getContext('2d');
     for (const f of faces) {
       ctx.save();
+<<<<<<< HEAD
       DRAW[item.key](ctx, f, s.color, b.x, b.y);
       ctx.restore();
     }
     for (const [mode, k] of BLEND[item.key]) {
       layers.push({ canvas: c, x: b.x, y: b.y, mode, alpha: Math.min(1, (s.amount / 100) * k * 1.6) });
+=======
+      // Restrict cosmetic pigment to facial geometry, including feathered effects.
+      ctx.beginPath(); smoothPath(ctx, pts(f, IDX.oval), b.x, b.y); ctx.clip();
+      if (item.key === 'lips') {
+        ctx.beginPath(); smoothPath(ctx, pts(f, IDX.lipsOuter), b.x, b.y);
+        smoothPath(ctx, pts(f, IDX.lipsInner), b.x, b.y); ctx.clip('evenodd');
+      }
+      DRAW[item.key](ctx, f, s.color, b.x, b.y);
+      ctx.restore();
+    }
+    if (personMask) {
+      const id = ctx.getImageData(0,0,b.w,b.h);
+      for (let y=0;y<b.h;y++) for(let x=0;x<b.w;x++) {
+        const confidence = personMask[(b.y+y)*w+b.x+x];
+        id.data[(y*b.w+x)*4+3] *= Math.max(0,Math.min(1,(confidence-.75)/.2));
+      }
+      ctx.putImageData(id,0,0);
+    }
+    for (const [mode, k] of BLEND[item.key]) {
+      layers.push({ canvas: c, x: b.x, y: b.y, mode, alpha: Math.min(1, (s.amount / 100) * k * 0.9) });
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     }
   }
   return layers;
@@ -391,8 +457,13 @@ export const LOOKS = [
   {
     id: 'barely',
     name: 'Barely there',
+<<<<<<< HEAD
     makeup: mk({ foundation: { amount: 15, color: '#e8b996' }, lips: { amount: 18, color: '#b5776a' }, brows: { amount: 15, color: '#5a4030' } }),
     filter: { id: 'clean', intensity: 60 },
+=======
+    makeup: mk({ lips: { amount: 12, color: '#b5776a' }, brows: { amount: 8, color: '#5a4030' } }),
+    filter: { id: 'none', intensity: 0 },
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
   },
   {
     id: 'natural',

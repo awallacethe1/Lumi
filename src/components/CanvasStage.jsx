@@ -237,7 +237,11 @@ export default function CanvasStage({
         p.y = Math.max(0, Math.min(editor.h - 1, p.y));
         onStroke('move', p.x, p.y);
       }
+<<<<<<< HEAD
       if (e.pointerType !== 'mouse') requestAnimationFrame(() => drawLoupe(e));
+=======
+      // A plain outline is sufficient; no moving magnified photo overlay.
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     } else if (g.type === 'handle') {
       moveHandle(e);
     } else if (g.type === 'touch') {

@@ -94,7 +94,11 @@ export function makeSmoothTarget(data, w, h, longEdge = Math.max(w, h)) {
     const dg = blur[i + 1] - data[i + 1];
     const db = blur[i + 2] - data[i + 2];
     const d = (Math.abs(dr) + Math.abs(dg) + Math.abs(db)) / 3;
+<<<<<<< HEAD
     const k = Math.exp(-d * d * inv);
+=======
+    const k = 0.62 * Math.exp(-d * d * inv);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     out[i] = data[i] + dr * k;
     out[i + 1] = data[i + 1] + dg * k;
     out[i + 2] = data[i + 2] + db * k;
@@ -151,7 +155,11 @@ export function blendWithMask(work, start, target, mask, amount) {
 // Blend `work` from `start` toward `target` inside a soft circle. `mask` keeps the
 // strongest value reached during the stroke, so going over an area twice in one
 // stroke doesn't stack.
+<<<<<<< HEAD
 export function applyDab(work, start, target, mask, w, h, cx, cy, radius, strength, softness = 0.55) {
+=======
+export function applyDab(work, start, target, mask, w, h, cx, cy, radius, strength, softness = 0.55, protect = null) {
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
   const R = radius;
   const x0 = Math.max(0, Math.floor(cx - R));
   const x1 = Math.min(w - 1, Math.ceil(cx + R));
@@ -169,8 +177,13 @@ export function applyDab(work, start, target, mask, w, h, cx, cy, radius, streng
       const d = Math.sqrt(d2) / R;
       let f = 1;
       if (d > inner) f = 1 - smooth01((d - inner) / (1 - inner));
+<<<<<<< HEAD
       const m = f * strength;
       const p = y * w + x;
+=======
+      const p = y * w + x;
+      const m = f * strength * (protect ? subjectWeight(protect[p]) : 1);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       if (m <= mask[p]) continue;
       mask[p] = m;
       const i = p * 4;
@@ -185,13 +198,21 @@ export function applyDab(work, start, target, mask, w, h, cx, cy, radius, streng
 
 // Spot heal: find a nearby patch whose surroundings match the blemish's
 // surroundings, copy it over with a color correction and a feathered edge.
+<<<<<<< HEAD
 export function healSpot(work, w, h, cx, cy, radius) {
+=======
+export function healSpot(work, w, h, cx, cy, radius, protect = null, strength = 1) {
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
   cx = Math.round(cx);
   cy = Math.round(cy);
   const r = Math.max(3, Math.min(radius, 80));
   const outer = r * 1.6;
   const R = Math.ceil(outer);
   const src = work;
+<<<<<<< HEAD
+=======
+  if (protect && (cx < 0 || cy < 0 || cx >= w || cy >= h || protect[cy*w+cx] < .9)) return null;
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
 
   const ring = [];
   const inner = [];
@@ -225,6 +246,10 @@ export function healSpot(work, w, h, cx, cy, radius) {
       const sx = Math.round(cx + Math.cos(ang) * dist);
       const sy = Math.round(cy + Math.sin(ang) * dist);
       if (sx - R < 0 || sy - R < 0 || sx + R >= w || sy + R >= h) continue;
+<<<<<<< HEAD
+=======
+      if (protect && (protect[sy*w+sx] < .9 || ring.some((v,j) => j % 2 === 0 && protect[(sy+ring[j+1])*w+sx+v] < .9))) continue;
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       const sMean = [0, 0, 0];
       for (let j = 0; j < nRing; j++) {
         const i = ((sy + ring[j * 2 + 1]) * w + sx + ring[j * 2]) * 4;
@@ -257,6 +282,10 @@ export function healSpot(work, w, h, cx, cy, radius) {
     }
   }
 
+<<<<<<< HEAD
+=======
+  if (protect && !best) return null;
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
   const x0 = Math.max(0, cx - R), x1 = Math.min(w - 1, cx + R);
   const y0 = Math.max(0, cy - R), y1 = Math.min(h - 1, cy + R);
   for (let y = y0; y <= y1; y++) {
@@ -264,7 +293,11 @@ export function healSpot(work, w, h, cx, cy, radius) {
       const dx = x - cx, dy = y - cy;
       const d = Math.hypot(dx, dy);
       if (d > outer) continue;
+<<<<<<< HEAD
       const alpha = d <= r ? 1 : 1 - smooth01((d - r) / (outer - r));
+=======
+      const alpha = (d <= r ? 1 : 1 - smooth01((d - r) / (outer - r))) * strength * (protect ? subjectWeight(protect[y*w+x]) : 1);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
       const ti = (y * w + x) * 4;
       for (let k = 0; k < 3; k++) {
         let v;
@@ -310,7 +343,25 @@ function sampleBilinear(src, rw, rh, sx, sy, dst, di) {
 }
 
 // Liquify-style push: pixels near the cursor follow the drag.
+<<<<<<< HEAD
 export function warpPush(work, w, h, x0, y0, x1, y1, radius, strength) {
+=======
+export function subjectWeight(v) {
+  return smooth01(Math.max(0, Math.min(1, (v - .75) / .2)));
+}
+
+function guardedSample(buf, rw, rh, sx, sy, work, i, mask, w, h, x, y, ox, oy) {
+  if (!mask) { sampleBilinear(buf, rw, rh, sx, sy, work, i); return; }
+  const xx = Math.max(0, Math.min(w - 1, sx + ox)), yy = Math.max(0, Math.min(h - 1, sy + oy));
+  const x0 = Math.floor(xx), y0 = Math.floor(yy), x1 = Math.min(w-1,x0+1), y1 = Math.min(h-1,y0+1);
+  const a = subjectWeight(Math.min(mask[y*w+x], mask[y0*w+x0], mask[y0*w+x1], mask[y1*w+x0], mask[y1*w+x1]));
+  if (a <= 0) return;
+  // Reduce displacement itself instead of mixing two differently positioned images.
+  sampleBilinear(buf, rw, rh, x-ox+(sx-(x-ox))*a, y-oy+(sy-(y-oy))*a, work, i);
+}
+
+export function warpPush(work, w, h, x0, y0, x1, y1, radius, strength, protect = null) {
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
   const ddx = x1 - x0, ddy = y1 - y0;
   if (!ddx && !ddy) return null;
   const R = radius;
@@ -330,14 +381,22 @@ export function warpPush(work, w, h, x0, y0, x1, y1, radius, strength) {
       if (d2 >= R2) continue;
       const t = 1 - d2 / R2;
       const f = t * t * strength;
+<<<<<<< HEAD
       sampleBilinear(buf, rw, rh, x - ddx * f - rx0, y - ddy * f - ry0, work, (y * w + x) * 4);
+=======
+      guardedSample(buf, rw, rh, x - ddx * f - rx0, y - ddy * f - ry0, work, (y * w + x) * 4, protect, w, h, x, y, rx0, ry0);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     }
   }
   return { x: ox0, y: oy0, w: ox1 - ox0 + 1, h: oy1 - oy0 + 1 };
 }
 
 // Enlarge (amount > 0) or shrink (amount < 0) around a point.
+<<<<<<< HEAD
 export function warpScale(work, w, h, cx, cy, radius, amount) {
+=======
+export function warpScale(work, w, h, cx, cy, radius, amount, protect = null) {
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
   const R = radius;
   const x0 = Math.max(0, Math.floor(cx - R) - 2), x1 = Math.min(w - 1, Math.ceil(cx + R) + 2);
   const y0 = Math.max(0, Math.floor(cy - R) - 2), y1 = Math.min(h - 1, Math.ceil(cy + R) + 2);
@@ -351,7 +410,11 @@ export function warpScale(work, w, h, cx, cy, radius, amount) {
       if (d2 >= R2) continue;
       const t = 1 - d2 / R2;
       const f = t * t * amount;
+<<<<<<< HEAD
       sampleBilinear(buf, rw, rh, cx + dx * (1 - f) - x0, cy + dy * (1 - f) - y0, work, (y * w + x) * 4);
+=======
+      guardedSample(buf, rw, rh, cx + dx * (1 - f) - x0, cy + dy * (1 - f) - y0, work, (y * w + x) * 4, protect, w, h, x, y, x0, y0);
+>>>>>>> 1a3ca2f (Improve background protection and realistic makeup)
     }
   }
   return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };

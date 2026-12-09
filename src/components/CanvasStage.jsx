@@ -3,7 +3,7 @@ import Icon from './Icons.jsx';
 
 const BRUSH_TOOLS = new Set(['smooth', 'heal', 'erase', 'details', 'matte', 'light', 'blur', 'whiten', 'reshape', 'restore']);
 const MIN_ZOOM = 0.5;
-const MAX_ZOOM = 10;
+const MAX_ZOOM = 5;
 
 /**
  * Shows the canvas, handles zoom / pan (wheel, pinch, space-drag, one finger on

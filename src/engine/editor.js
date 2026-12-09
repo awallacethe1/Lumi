@@ -316,7 +316,7 @@ export class Editor {
     };
   }
 
-  beginStroke(tool, x, y, { radius, strength, mode, softness = 0.55 }) {
+  beginStroke(tool, x, y, { radius, strength, mode, softness = 0.55, lockBackground = false }) {
     if (this.stroke) this.endStroke();
     const start = this.current.work;
     if (!['reshape','face','body'].includes(tool)) this.warpSession = null;
@@ -325,7 +325,7 @@ export class Editor {
     // Face / Body touch editing = reshape that moves only the person.
     const label = tool;
     let prot = null;
-    const protectedTool = ['face','body','reshape','smooth','heal','whiten','matte','details','light'].includes(tool);
+    const protectedTool = ['face','body','smooth','heal','whiten','matte','details','light'].includes(tool) || (tool === 'reshape' && lockBackground);
     const protect = protectedTool ? this.personMask : null;
     if (protectedTool && !protect) return null;
     if (protect && ops.subjectWeight(protect[Math.round(Math.max(0, Math.min(this.h-1,y)))*this.w+Math.round(Math.max(0,Math.min(this.w-1,x)))]) === 0) return null;
@@ -438,7 +438,7 @@ export class Editor {
       this.faces = null; // find the face again so makeup lines up
       this._layers = null;
     }
-    if (s.tool === 'reshape') { this.warpSession.commit(); this.faces = null; this._layers = null; }
+    if (s.tool === 'reshape') { this.warpSession.commit(); this.faces = null; this._layers = null; if (!s.protect) { this.hair = null; this.body = null; } }
     this.commit(LABELS[s.label] || LABELS[s.tool] || 'Edit', true);
     if (s.tool === 'reshape') this.warpSession.latest = this.current.work;
     return true;

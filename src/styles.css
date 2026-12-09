@@ -194,3 +194,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-2); 
 .photo { outline: none; }
 .topbar, .dock { flex-shrink: 0; }
 @media (pointer: coarse) { .panel-wrap { min-height: 0; } .panel { padding: 7px 10px 4px; } .dock { max-height: 38dvh; overflow-y: auto; } .tool { padding: 5px 0 4px; } .hint { margin-top: 5px; } }
+
+.protection-toggle { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 auto 8px; max-width:440px; font-size:13px; font-weight:600; }
+.protection-toggle small { display:block; font-size:11px; font-weight:400; color:var(--muted); }
+.protection-toggle input { width:22px; height:22px; accent-color:#111; flex-shrink:0; }

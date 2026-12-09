@@ -49,6 +49,10 @@ export function BrushPanel({ tool, brush, setBrush }) {
           ))}
         </div>
       )}
+      {tool === 'reshape' && <label className="protection-toggle">
+        <span>Protect background <small>Optional · off for natural movement</small></span>
+        <input type="checkbox" checked={!!brush.lockBackground} onChange={(e) => setBrush({ lockBackground: e.target.checked })} />
+      </label>}
       <div className="slider-row">
         <Slider label="Size" min={1} max={100} value={brush.size} onChange={(v) => setBrush({ size: v })} />
         {tool !== 'heal' && tool !== 'erase' && (
@@ -63,7 +67,7 @@ export function BrushPanel({ tool, brush, setBrush }) {
             : 'Brush to add shadow or depth.'
           : tool === 'reshape'
           ? brush.mode === 'push'
-            ? 'Drag to nudge features. Use small, gentle moves.'
+            ? (brush.lockBackground ? 'Interior edits only. Edges stay fixed.' : 'Natural liquify · use small strokes near edges. Nearby background can move.')
             : `Tap or brush to ${brush.mode} an area.`
           : HINTS[tool]}
       </p>

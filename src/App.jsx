@@ -25,7 +25,7 @@ import {
   MakeupPanel,
 } from './components/Panels.jsx';
 
-const PROTECTED_TOOLS = new Set(['smooth','heal','whiten','details','matte','light','reshape','face','body','looks','makeup']);
+const PROTECTED_TOOLS = new Set(['smooth','heal','whiten','details','matte','light','face','body','looks','makeup']);
 const FACE_TOOLS = new Set(['looks', 'makeup', 'face']);
 
 const TOOLS = [
@@ -60,7 +60,7 @@ const DEFAULT_BRUSHES = {
   smooth: { size: 24, strength: 35 },
   heal: { size: 8, strength: 100 },
   whiten: { size: 14, strength: 60 },
-  reshape: { size: 25, strength: 45, mode: 'push' },
+  reshape: { size: 25, strength: 35, mode: 'push', lockBackground: false },
   restore: { size: 30, strength: 100 },
   blur: { size: 40, strength: 100 },
   erase: { size: 10, strength: 100 },
@@ -329,11 +329,12 @@ export default function App() {
   const onStroke = (phase, x, y) => {
     let rect;
     if (phase === 'begin') {
-      if (PROTECTED_TOOLS.has(tool) && !editor.personMask) { flash('Scan the subject before editing'); return; }
+      if ((PROTECTED_TOOLS.has(tool) || (tool === 'reshape' && brush.lockBackground)) && !editor.personMask) { flash('Scan the subject before editing'); return; }
       rect = editor.beginStroke(tool, x, y, {
         radius: editor.brushRadius(brush.size),
         strength: brush.strength / 100,
         mode: brush.mode,
+        lockBackground: brush.lockBackground,
         softness: (brush.softness ?? 55) / 100,
       });
     } else {
@@ -768,9 +769,9 @@ export default function App() {
                 setSliders={setBodySliders}
               />
             )}
-            {PROTECTED_TOOLS.has(tool) && <p className="hint">{editor.personMask ? 'Background protection on · subject edges locked' : 'Background protection: scanning subject. Editing is locked until a mask is available.'} {!editor.personMask && (hairState === 'error' || hairState === 'none' || hairState === 'ok') && <button className="fix" onClick={runHairDetect}>Retry scan</button>}</p>}
+            {(PROTECTED_TOOLS.has(tool) || (tool === 'reshape' && brush.lockBackground)) && <p className="hint">{editor.personMask ? 'Background protection on · subject edges locked' : 'Background protection: scanning subject. Editing is locked until a mask is available.'} {!editor.personMask && (hairState === 'error' || hairState === 'none' || hairState === 'ok') && <button className="fix" onClick={runHairDetect}>Retry scan</button>}</p>}
             {BRUSH_TOOLS.includes(tool) && (
-              <BrushPanel tool={tool} brush={brush} setBrush={setBrush} />
+              <BrushPanel tool={tool} brush={brush} setBrush={(patch) => { setBrush(patch); if (tool === 'reshape' && patch.lockBackground && !editor.personMask) runHairDetect(); }} />
             )}
             {tool === 'adjust' && (
               <AdjustPanel adj={editor.adj} onChange={setAdj} onCommit={() => commitSettings('Adjust')} onReset={resetAdj} />
